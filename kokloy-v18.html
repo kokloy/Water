@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>การประปาบ้านโคกลอย</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,'Prompt',sans-serif;background:#eef2f5;color:#111}
+header{background:#0b6b3a;color:#fff;padding:14px 12px;text-align:center;position:sticky;top:0;z-index:10}
+header h1{margin:0;font-size:20px}header p{margin:2px 0 0;font-size:13px;opacity:.9}
+nav{display:flex;background:#fff;position:sticky;top:64px;z-index:9;border-bottom:1px solid #ddd}
+nav button{flex:1;padding:12px 4px;border:0;background:#fff;font-size:15px;cursor:pointer}nav button.on{background:#0b6b3a;color:#fff;font-weight:700}
+.page{display:none;padding:12px;max-width:640px;margin:auto}.page.on{display:block}
+.card{background:#fff;border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+label{display:block;font-size:14px;margin:10px 0 4px}input,select{width:100%;padding:11px;border:1px solid #ccc;border-radius:8px;font-size:16px}
+.row{display:flex;gap:8px}.row>*{flex:1}
+.btn{width:100%;padding:13px;border:0;border-radius:10px;font-size:16px;font-weight:700;cursor:pointer;margin-top:10px}
+.green{background:#0b6b3a;color:#fff}.blue{background:#1877f2;color:#fff}.dark{background:#222;color:#fff}.orange{background:#ff7a00;color:#fff}.gray{background:#e5e7eb}
+.small{font-size:13px;color:#555}.big{font-size:28px;font-weight:800;text-align:center}
+#receiptPreview{background:#fff;width:100%;max-width:384px;margin:10px auto;border:1px dashed #999;padding:10px;font-family:monospace;font-size:14px;line-height:1.35;white-space:pre-wrap;word-break:break-word}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{border:1px solid #ddd;padding:6px;text-align:center}th{background:#0b6b3a;color:#fff}
+.sum{display:flex;gap:8px}.sum div{flex:1;background:#e8f5ee;border-radius:10px;padding:10px;text-align:center}.sum b{font-size:18px}
+.badge{display:inline-block;background:#ffeeba;padding:2px 8px;border-radius:20px;font-size:12px}
+</style></head>
+<body>
+<header><h1>💧 การประปาบ้านโคกลอย</h1><p>อัตราค่าน้ำ 5 บาท / หน่วย • เครื่องพิมพ์ MXW-W5 (C15 PRO)</p></header>
+<nav><button class="on" onclick="show(1,this)">🧾 จดมิเตอร์</button><button onclick="show(2,this)">👥 เพิ่มชื่อล่วงหน้า</button><button onclick="show(3,this)">📊 ตาราง & แชร์ LINE</button></nav>
+
+<!-- PAGE 1 -->
+<div id="p1" class="page on">
+<div class="card">
+<div class="row"><button class="btn gray" style="margin:0" onclick="connectBLE()">📡 เชื่อมต่อเครื่องพิมพ์</button><button class="btn gray" style="margin:0" onclick="disconnectBLE()">❌ ตัดการเชื่อมต่อ</button></div>
+<p class="small" id="bleStatus">สถานะ: ยังไม่เชื่อมต่อ</p><p class="small" id="printStatus"></p>
+<label>หมู่</label><select id="village"><option>3</option><option>6</option><option>9</option><option>10</option><option>13</option><option>14</option></select>
+<label>เลือกชื่อลูกบ้าน</label><select id="customer" onchange="fillPrev()"></select>
+<label>เลขมิเตอร์</label><input id="meter" placeholder="เลขมิเตอร์">
+<label>วันที่ (ว/ด/ป)</label><input id="dateInput" type="date">
+<label>เลขครั้งก่อน (อัตโนมัติ)</label><input id="prev" type="number" readonly style="background:#f3f3f3">
+<label>เลขครั้งหลัง (กรอกเฉพาะตัวเลขนี้)</label><input id="curr" type="number" inputmode="numeric" placeholder="เช่น 1250" oninput="calc()">
+<div class="row"><div class="card" style="text-align:center;margin:0">หน่วยที่ใช้<br><b id="units" style="font-size:24px">0</b> หน่วย</div><div class="card" style="text-align:center;margin:0">ยอดเงิน<br><b id="amount" style="font-size:24px;color:#0b6b3a">0</b> บาท</div></div>
+</div>
+<div class="card"><b>ตัวอย่างใบเสร็จ (ดูก่อนพิมพ์)</b><div id="receiptPreview"></div>
+<button class="btn green" onclick="saveAndPrint()">💾🖨️ บันทึกและพิมพ์ใบนี้</button>
+<button class="btn orange" onclick="testPrint()">🧪 ทดสอบพิมพ์กระดาษเปล่า (TEST)</button>
+<button class="btn dark" onclick="printImageDirect()">🖼️ พิมพ์รูปภาพใบนี้ (สั่งพิมพ์เอง)</button>
+<button class="btn blue" onclick="shareLineOne()">💬 แชร์ใบนี้ทาง LINE</button>
+<p class="small">* เมื่อบันทึกแล้ว เลขครั้งหลัง + วันที่ปัจจุบัน จะกลายเป็นเลขครั้งก่อนสำหรับเดือนถัดไปทันที</p></div>
+</div>
+
+<!-- PAGE 2 -->
+<div id="p2" class="page">
+<div class="card"><h3 style="margin:0">เพิ่มชื่อลูกบ้านล่วงหน้า</h3>
+<label>หมู่</label><select id="nVillage"><option>3</option><option>6</option><option>9</option><option>10</option><option>13</option><option>14</option></select>
+<label>เลขมิเตอร์</label><input id="nMeter" placeholder="เช่น M-001">
+<label>ชื่อ-นามสกุล</label><input id="nName" placeholder="เช่น สมชาย ใจดี">
+<label>เลขเริ่มต้น</label><input id="nStart" type="number" placeholder="เช่น 0 หรือ 100">
+<label>วันที่จดเริ่มต้น (วันที่ของเลขเริ่มต้นนี้)</label><input id="nStartDate" type="date">
+<button class="btn green" onclick="addCustomer()">➕ เพิ่มรายชื่อ</button>
+<p class="small" id="addMsg"></p></div>
+<div class="card"><b>รายชื่อที่เพิ่มไว้ (<span id="custCount">0</span>)</b><div id="custList" class="small"></div></div>
+</div>
+
+<!-- PAGE 3 -->
+<div id="p3" class="page">
+<div class="card"><div class="sum"><div>จำนวนราย<br><b id="sCount">0</b></div><div>หน่วยรวม<br><b id="sUnits">0</b></div><div>ยอดเงินรวม<br><b id="sMoney">0</b> บาท</div></div>
+<label>ดูข้อมูลเก่าแต่ละเดือน</label><select id="filterMonth" onchange="renderTable()"><option value="">ทุกเดือน</option></select><label>กรองหมู่</label><select id="filterVillage" onchange="renderTable()"><option value="">ทุกหมู่</option><option>3</option><option>6</option><option>9</option><option>10</option><option>13</option><option>14</option></select>
+<button class="btn green" onclick="shareLineSummary()">💬 แชร์รายงานสรุปทาง LINE</button>
+<button class="btn dark" onclick="exportCSV()">⬇️ ดาวน์โหลด CSV</button>
+<button class="btn orange" onclick="if(confirm('ลบข้อมูลจดทั้งหมด?')){localStorage.removeItem('kokloy_records');renderTable();}">🗑️ ล้างข้อมูลจด</button>
+</div>
+<div class="card" style="overflow:auto"><table><thead><tr><th>วันที่</th><th>หมู่</th><th>ชื่อ</th><th>ก่อน-หลัง</th><th>หน่วย</th><th>เงิน</th><th>จัดการ</th></tr></thead><tbody id="tbody"></tbody></table></div>
+</div>
+
+<canvas id="printCanvas" width="384" height="1200" style="display:none"></canvas>
+<script>
+let customers=JSON.parse(localStorage.getItem('kokloy_customers')||'[]');
+let records=JSON.parse(localStorage.getItem('kokloy_records')||'[]');
+let device=null,ctrlChar=null,dataChar=null;
+function show(n,btn){document.querySelectorAll('.page').forEach(p=>p.classList.remove('on'));document.getElementById('p'+n).classList.add('on');document.querySelectorAll('nav button').forEach(b=>b.classList.remove('on'));btn.classList.add('on');if(n==3)renderTable();if(n==2)renderCust();}
+function todayStr(){let d=new Date();return d.toISOString().slice(0,10)}
+function fmtDate(dstr){if(!dstr)return'';let [y,m,d]=dstr.split('-');return d+'/'+m+'/'+(parseInt(y)+543)}
+function refreshCustomerSelect(){let v=document.getElementById('village').value;let list=customers.filter(c=>String(c.village)==String(v));let sel=document.getElementById('customer');sel.innerHTML=list.length?list.map((c,i)=>`<option value="${customers.indexOf(c)}">${c.name} (${c.meter})</option>`).join(''):'<option value="">-- ยังไม่มีรายชื่อหมู่นี้ --</option>';fillPrev();}
+document.getElementById('village').onchange=refreshCustomerSelect;
+function fillPrev(){let sel=document.getElementById('customer');if(sel.value===''){document.getElementById('prev').value='';document.getElementById('meter').value='';calc();return}let c=customers[+sel.value];document.getElementById('meter').value=c.meter;document.getElementById('prev').value=c.prev!=null?c.prev:(c.start||0);calc();}
+function calc(){let p=parseFloat(document.getElementById('prev').value)||0;let cu=parseFloat(document.getElementById('curr').value)||0;let u=Math.max(0,cu-p);document.getElementById('units').textContent=u;document.getElementById('amount').textContent=(u*5).toLocaleString();updatePreview();}
+function updatePreview(){let d=document.getElementById('dateInput').value||todayStr();let sel=document.getElementById('customer');let name=sel.selectedOptions[0]?sel.selectedOptions[0].textContent.split(' (')[0]:'-';let meter=document.getElementById('meter').value||'-';let v=document.getElementById('village').value;let p=document.getElementById('prev').value||0;let cu=document.getElementById('curr').value||0;let u=document.getElementById('units').textContent;let amt=document.getElementById('amount').textContent;
+document.getElementById('receiptPreview').textContent=`การประปาบ้านโคกลอย
+------------------------
+วันที่ ${fmtDate(d)}
+หมู่ ${v}  เลขมิเตอร์ ${meter}
+ชื่อ ${name}
+เลขครั้งก่อน ${p}
+เลขครั้งหลัง ${cu}
+หน่วยที่ใช้ ${u} หน่วย
+ค่าน้ำ 5 บาท/หน่วย
+ยอดเงิน ${amt} บาท
+------------------------
+ขอบคุณครับ`;}
+function addCustomer(){let v=document.getElementById('nVillage').value,meter=document.getElementById('nMeter').value.trim(),name=document.getElementById('nName').value.trim(),start=parseFloat(document.getElementById('nStart').value)||0;if(!meter||!name){alert('กรอกเลขมิเตอร์และชื่อ');return}let sd=document.getElementById('nStartDate').value||todayStr();customers.push({village:v,meter,name,start,prev:start,lastDate:sd});localStorage.setItem('kokloy_customers',JSON.stringify(customers));document.getElementById('addMsg').textContent='เพิ่ม '+name+' แล้ว';document.getElementById('nMeter').value='';document.getElementById('nName').value='';renderCust();refreshCustomerSelect();}
+function renderCust(){document.getElementById('custCount').textContent=customers.length;document.getElementById('custList').innerHTML=customers.map((c,i)=>`หมู่ ${c.village} • ${c.name} (${c.meter}) • เลขก่อน ${c.prev} • วันที่จด ${c.lastDate?fmtDate(c.lastDate):''} <button onclick="delCust(${i})">ลบ</button>`).join('<br>')||'ยังไม่มี';}
+function delCust(i){if(confirm('ลบรายชื่อนี้?')){customers.splice(i,1);localStorage.setItem('kokloy_customers',JSON.stringify(customers));renderCust();refreshCustomerSelect();}}
+function saveAndPrint(){let sel=document.getElementById('customer');if(sel.value===''){alert('เลือกชื่อลูกบ้านก่อน');return}let cu=parseFloat(document.getElementById('curr').value);if(isNaN(cu)){alert('กรอกเลขครั้งหลัง');return}let c=customers[+sel.value];let p=parseFloat(document.getElementById('prev').value)||0;let u=Math.max(0,cu-p);let amt=u*5;let d=document.getElementById('dateInput').value||todayStr();let rec={date:d,prevDate:c.lastDate||'',village:document.getElementById('village').value,meter:c.meter,name:c.name,prev:p,curr:cu,units:u,amount:amt};records.push(rec);localStorage.setItem('kokloy_records',JSON.stringify(records));
+// อัปเดตเป็นเลขครั้งก่อนสำหรับเดือนถัดไปทันที
+c.prev=cu;c.lastDate=d;localStorage.setItem('kokloy_customers',JSON.stringify(customers));
+document.getElementById('prev').value=cu;document.getElementById('curr').value='';calc();alert('บันทึกแล้ว ✅ เลขครั้งก่อนอัปเดตเป็น '+cu+' แล้ว');printReceipt(rec);}
+function renderTable(){let months=[...new Set(records.map(r=>r.date.slice(0,7)))].sort().reverse();let ms=document.getElementById('filterMonth');if(ms){let cur=ms.value;ms.innerHTML='<option value="">ทุกเดือน</option>'+months.map(m=>{let [yy,mm]=m.split('-');return `<option value="${m}">${thaiMonth(mm)} ${parseInt(yy)+543}</option>`}).join('');ms.value=cur;}let mo=ms?ms.value:'';let f=document.getElementById('filterVillage').value;let list=records.filter(r=>(!f||String(r.village)==f)&&(!mo||r.date.slice(0,7)==mo));let tc=list.length,tu=list.reduce((s,r)=>s+r.units,0),tm=list.reduce((s,r)=>s+r.amount,0);document.getElementById('sCount').textContent=tc;document.getElementById('sUnits').textContent=tu;document.getElementById('sMoney').textContent=tm.toLocaleString();document.getElementById('tbody').innerHTML=list.map((r,i)=>`<tr><td>${fmtDate(r.date)}</td><td>${r.village}</td><td>${r.name}<br><span class="small">${r.meter}</span></td><td>${r.prev}-${r.curr}</td><td>${r.units}</td><td>${r.amount}</td><td><button onclick="reprint(${records.indexOf(r)})">🖨️</button> <button onclick="shareOne(${records.indexOf(r)})">LINE</button></td></tr>`).join('')||'<tr><td colspan=7>ยังไม่มีข้อมูล</td></tr>';}
+function reprint(i){printReceipt(records[i]);}
+function shareLineSummary(){let f=document.getElementById('filterVillage').value;let list=records.filter(r=>!f||String(r.village)==f);let tu=list.reduce((s,r)=>s+r.units,0),tm=list.reduce((s,r)=>s+r.amount,0);let txt=`💧 สรุปค่าน้ำประปาบ้านโคกลอย${f?' หมู่ '+f:''}\nจำนวน ${list.length} ราย • ${tu} หน่วย • ${tm.toLocaleString()} บาท\n`+list.map(r=>`${r.name} ${r.units}หน่วย ${r.amount}บ.`).join('\n');window.open('https://line.me/R/msg/text/?'+encodeURIComponent(txt),'_blank');}
+function shareOne(i){let r=records[i];let txt=`💧 ใบเสร็จค่าน้ำโคกลอย\nวันที่ ${fmtDate(r.date)} หมู่ ${r.village}\n${r.name} (${r.meter})\nก่อน ${r.prev} หลัง ${r.curr} = ${r.units} หน่วย\nยอด ${r.amount} บาท`;window.open('https://line.me/R/msg/text/?'+encodeURIComponent(txt),'_blank');}
+function shareLineOne(){let sel=document.getElementById('customer');let name=sel.selectedOptions[0]?sel.selectedOptions[0].textContent:'-';let txt=`💧 ใบเสร็จค่าน้ำโคกลอย\nวันที่ ${fmtDate(document.getElementById('dateInput').value||todayStr())} หมู่ ${document.getElementById('village').value}\n${name}\nก่อน ${document.getElementById('prev').value} หลัง ${document.getElementById('curr').value} = ${document.getElementById('units').textContent} หน่วย\nยอด ${document.getElementById('amount').textContent} บาท`;window.open('https://line.me/R/msg/text/?'+encodeURIComponent(txt),'_blank');}
+function exportCSV(){let csv='date,village,name,meter,prev,curr,units,amount\n'+records.map(r=>[r.date,r.village,r.name,r.meter,r.prev,r.curr,r.units,r.amount].join(',')).join('\n');let a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv'}));a.download='kokloy.csv';a.click();}
+// ---- BLE MXW-W5 ----
+function crc8(data){let crc=0;for(let b of data){crc^=b;for(let i=0;i<8;i++){crc=(crc&0x80)?((crc<<1)^0x07)&0xFF:(crc<<1)&0xFF;}}return crc;}
+function frame(cmd,payload){let f=[0x22,0x21,cmd,...payload];while(f.length<8)f.push(0x00);f.push(crc8(f.slice(0,8)));return new Uint8Array(f);}
+// ---- BLE MXW-W5 (C15 PRO) v11 ตามไลบรารี mxw01-thermal-printer ----
+let notifyChar=null, lastNotify=null;let isPrinting=false;function lockPrint(){if(isPrinting){alert('กำลังพิมพ์อยู่ รอให้จบก่อน อย่ากดซ้ำ');return false;}isPrinting=true;return true;}function unlockPrint(){isPrinting=false;}
+function setPrintStatus(msg,isError){let el=document.getElementById('printStatus');if(el){el.textContent=msg||'';el.style.color=isError?'#d00':'#0b6b3a';el.style.fontWeight=isError?'700':'400';}}
+function sleep(ms){return new Promise(x=>setTimeout(x,ms));}
+async function writeChar(ch,v){if(!ch)throw new Error('ไม่มี characteristic');if(ch.properties.writeWithoutResponse){await ch.writeValueWithoutResponse(v);}else{await ch.writeValueWithResponse(v);}}
+async function connectBLE(){try{setPrintStatus('');device=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:['0000ae30-0000-1000-8000-00805f9b34fb']});let g=await device.gatt.connect();let sv=await g.getPrimaryService('0000ae30-0000-1000-8000-00805f9b34fb');ctrlChar=await sv.getCharacteristic('0000ae01-0000-1000-8000-00805f9b34fb');notifyChar=await sv.getCharacteristic('0000ae02-0000-1000-8000-00805f9b34fb');dataChar=await sv.getCharacteristic('0000ae03-0000-1000-8000-00805f9b34fb');await notifyChar.startNotifications();notifyChar.addEventListener('characteristicvaluechanged',e=>{lastNotify=new Uint8Array(e.target.value.buffer);setPrintStatus('เครื่องตอบกลับ: '+Array.from(lastNotify).map(x=>x.toString(16).padStart(2,'0')).join(' '));});document.getElementById('bleStatus').textContent='สถานะ: เชื่อมต่อแล้ว ✅ '+(device.name||'')+' [AE01 / AE02 / AE03]';setPrintStatus('เชื่อมต่อสำเร็จ พร้อมพิมพ์');}catch(e){setPrintStatus('เชื่อมต่อไม่สำเร็จ: '+e.message,true);alert('เชื่อมต่อไม่สำเร็จ: '+e.message)}}
+async function connectPrinter(){return connectBLE();}
+async function disconnectBLE(){try{if(device&&device.gatt.connected)device.gatt.disconnect();}catch(e){}ctrlChar=dataChar=notifyChar=null;document.getElementById('bleStatus').textContent='สถานะ: ยังไม่เชื่อมต่อ';setPrintStatus('');}
+function thaiMonth(m){return ['','มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'][parseInt(m)]||'';}
+function prevDateOf(r){if(r.prevDate)return r.prevDate;let d=new Date(r.date+'T00:00:00');d.setMonth(d.getMonth()-1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function drawReceiptToCanvas(r){let c=document.getElementById('printCanvas');c.width=384;c.height=1200;let ctx=c.getContext('2d');let W=384;ctx.fillStyle='#fff';ctx.fillRect(0,0,W,1200);ctx.fillStyle='#000';let GAP=26;let y=203;let topY=y;function line(txt){ctx.font='900 21px sans-serif';ctx.textAlign='left';ctx.fillText(txt,16,y);ctx.fillText(txt,17,y);y+=26+GAP;}function center(txt,sz){ctx.font='900 '+(sz||22)+'px sans-serif';ctx.textAlign='center';ctx.fillText(txt,W/2,y);ctx.fillText(txt,W/2+1,y);y+=26+GAP;}function right(txt,sz){ctx.font='900 '+(sz||21)+'px sans-serif';ctx.textAlign='right';ctx.fillText(txt,W-16,y);ctx.fillText(txt,W-16+1,y);y+=26+GAP;}function sep(){ctx.fillRect(16,y,W-32,2);y+=10+GAP;}
+center('การประปาบ้านโคกลอย');let dm=r.date.split('-');center('ประจำเดือน '+thaiMonth(dm[1])+' '+(parseInt(dm[0])+543));sep();
+line('ชื่อ '+r.name+'  (หมู่ '+r.village+')');sep();
+right('หมายเลขมิเตอร์ '+r.meter);sep();
+line('เลขจดครั้งก่อน ('+fmtDate(prevDateOf(r))+')');right(String(r.prev),23);sep();
+line('เลขจดครั้งหลัง ('+fmtDate(r.date)+')');right(String(r.curr),23);sep();
+line('ค่าน้ำ 5 บาทต่อหน่วย');
+ctx.font='900 21px sans-serif';ctx.textAlign='left';ctx.fillText('จำนวนหน่วย',16,y+6);ctx.fillText('จำนวนหน่วย',17,y+6);ctx.font='900 32px sans-serif';ctx.textAlign='right';ctx.fillText(r.units+' หน่วย',W-16,y);ctx.fillText(r.units+' หน่วย',W-16+1,y);y+=34+GAP;
+ctx.font='900 21px sans-serif';ctx.textAlign='left';ctx.fillText('จำนวนเงิน',16,y+6);ctx.fillText('จำนวนเงิน',17,y+6);ctx.font='900 32px sans-serif';ctx.textAlign='right';ctx.fillText(r.amount+' บาท',W-16,y);ctx.fillText(r.amount+' บาท',W-16+1,y);y+=34+GAP;sep();
+right('นายสุระศักดิ์ นามไพร  ผู้รับเงิน');ctx.font='900 19px sans-serif';ctx.textAlign='center';ctx.fillText('กรุณาเก็บไว้เป็นหลักฐาน',W/2,y);ctx.fillText('กรุณาเก็บไว้เป็นหลักฐาน',W/2+1,y);y+=26+GAP;
+let bottomY=y+10;ctx.strokeStyle='#000';ctx.lineWidth=3;ctx.strokeRect(8,topY-30,W-16,bottomY-(topY-30));return bottomY+40;}
+async function buildReceiptImage(){let sel=document.getElementById('customer');if(sel.value===''){alert('เลือกชื่อลูกบ้านก่อน');return null}let c=customers[+sel.value];let d=document.getElementById('dateInput').value||todayStr();let rec={date:d,village:document.getElementById('village').value,meter:c.meter,name:c.name,prev:parseFloat(document.getElementById('prev').value)||0,curr:parseFloat(document.getElementById('curr').value)||0,units:parseFloat(document.getElementById('units').textContent)||0,amount:parseFloat(document.getElementById('amount').textContent)||0};let h=drawReceiptToCanvas(rec);let canvas=document.getElementById('printCanvas');let tmp=document.createElement('canvas');tmp.width=384;tmp.height=h;tmp.getContext('2d').drawImage(canvas,0,0);return {tmp,c,rec};}
+async function saveReceiptImage(){let r=await buildReceiptImage();if(!r){unlockPrint();return;}let a=document.createElement('a');a.href=r.tmp.toDataURL('image/png');a.download='receipt-'+r.c.name+'.png';a.click();alert('บันทึกรูปใบเสร็จแล้ว ✅ เปิด เครื่องพิมพ์ > เมนูรูปภาพ แล้วเลือกรูปนี้');}
+async function printImageDirect(){if(!dataChar||!ctrlChar||!notifyChar){setPrintStatus('ยังไม่เชื่อมต่อเครื่องพิมพ์ - กดเชื่อมต่อก่อน',true);alert('ยังไม่เชื่อมต่อเครื่องพิมพ์');return}if(!lockPrint())return;try{let r=await buildReceiptImage();if(!r){unlockPrint();return;}let canvas=r.tmp;let ctx=canvas.getContext('2d');let w=canvas.width,h=canvas.height;let img=ctx.getImageData(0,0,w,h);setPrintStatus('บันทึกภาพใบเสร็จแล้ว กำลังปลุกหัวพิมพ์... (A1)');await writeChar(ctrlChar,new Uint8Array([0x22,0x21,0xA1,0x00,0x01,0x00,0x00,0x00,0xFF]));await sleep(100);setPrintStatus('กำลังตั้งความเข้ม... (A2)');await writeChar(ctrlChar,new Uint8Array([0x22,0x21,0xA2,0x00,0x01,0x00,0x65,crc8([0x65]),0xFF]));await sleep(100);let hL=h&0xFF,hH=(h>>8)&0xFF;setPrintStatus('กำลังเริ่มพิมพ์รูป... (A9 สูง '+h+' จุด)');await writeChar(ctrlChar,new Uint8Array([0x22,0x21,0xA9,0x00,0x04,0x00,hL,hH,0x30,0x00,crc8([hL,hH,0x30,0x00]),0xFF]));await sleep(300);for(let yy=0;yy<h;yy++){let row=new Uint8Array(48);for(let xx=0;xx<384;xx++){let idx=(yy*384+xx)*4;let gray=(img.data[idx]+img.data[idx+1]+img.data[idx+2])/3;if(gray<128)row[Math.floor(xx/8)]|=(1<<(xx%8));}if(dataChar.properties.writeWithoutResponse){await dataChar.writeValueWithoutResponse(row);}else{await dataChar.writeValueWithResponse(row);}await sleep(20);if(yy%50===0||yy===h-1)setPrintStatus('กำลังส่งภาพ '+Math.round((yy+1)/h*100)+'%... ('+(yy+1)+'/'+h+' บรรทัด)');}await sleep(200);setPrintStatus('เลื่อนกระดาษ... (AD)');await writeChar(ctrlChar,new Uint8Array([0x22,0x21,0xAD,0x00,0x01,0x00,0x00,0x00,0xFF]));setPrintStatus('พิมพ์รูปเสร็จ ✅ ดูที่เครื่องพิมพ์ว่ากระดาษออกไหม');unlockPrint();}catch(e){unlockPrint();setPrintStatus('พิมพ์รูปไม่สำเร็จ: '+e.message,true);alert('พิมพ์รูปไม่สำเร็จ: '+e.message);}}
+async function printReceipt(r){if(!dataChar||!ctrlChar||!notifyChar){setPrintStatus('ยังไม่เชื่อมต่อเครื่องพิมพ์ - กดเชื่อมต่อก่อน',true);alert('ยังไม่เชื่อมต่อเครื่องพิมพ์');return}if(!lockPrint())return;try{let h=drawReceiptToCanvas(r);let canvas=document.getElementById('printCanvas');let ctx=canvas.getContext('2d');let img=ctx.getImageData(0,0,384,h);setPrintStatus('กำลังปลุกหัวพิมพ์... (เช็กสถานะ A1)');await writeChar(ctrlChar,new Uint8Array([0x22,0x21,0xA1,0x00,0x01,0x00,0x00,0x00,0xFF]));await sleep(100);setPrintStatus('กำลังตั้งความเข้ม... (A2)');await writeChar(ctrlChar,new Uint8Array([0x22,0x21,0xA2,0x00,0x01,0x00,0x65,crc8([0x65]),0xFF]));await sleep(100);let hL=h&0xFF,hH=(h>>8)&0xFF;setPrintStatus('กำลังเริ่มพิมพ์... (A9 สูง '+h+' จุด)');await writeChar(ctrlChar,new Uint8Array([0x22,0x21,0xA9,0x00,0x04,0x00,hL,hH,0x30,0x00,crc8([hL,hH,0x30,0x00]),0xFF]));await sleep(300);for(let yy=0;yy<h;yy++){let row=new Uint8Array(48);for(let xx=0;xx<384;xx++){let idx=(yy*384+xx)*4;let gray=(img.data[idx]+img.data[idx+1]+img.data[idx+2])/3;if(gray<128)row[Math.floor(xx/8)]|=(1<<(xx%8));}if(dataChar.properties.writeWithoutResponse){await dataChar.writeValueWithoutResponse(row);}else{await dataChar.writeValueWithResponse(row);}await sleep(20);if(yy%50===0||yy===h-1)setPrintStatus('กำลังส่งภาพ '+Math.round((yy+1)/h*100)+'%... ('+(yy+1)+'/'+h+' บรรทัด)');}await sleep(200);setPrintStatus('เลื่อนกระดาษ... (AD)');await writeChar(ctrlChar,new Uint8Array([0x22,0x21,0xAD,0x00,0x01,0x00,0x00,0x00,0xFF]));setPrintStatus('พิมพ์เสร็จ ✅ ดูที่เครื่องพิมพ์ว่ากระดาษออกไหม');unlockPrint();}catch(e){unlockPrint();setPrintStatus('พิมพ์ไม่สำเร็จ: '+e.message,true);alert('พิมพ์ไม่สำเร็จ: '+e.message)}}
+async function testPrint(){if(!dataChar||!ctrlChar){setPrintStatus('ยังไม่เชื่อมต่อเครื่องพิมพ์',true);alert('ยังไม่เชื่อมต่อเครื่องพิมพ์');return}if(!lockPrint())return;try{setPrintStatus('ทดสอบ: กำลังปลุกหัวพิมพ์... (A1)');await writeChar(ctrlChar,new Uint8Array([0x22,0x21,0xA1,0x00,0x01,0x00,0x00,0x00,0xFF]));await sleep(100);await writeChar(ctrlChar,new Uint8Array([0x22,0x21,0xA2,0x00,0x01,0x00,0x65,crc8([0x65]),0xFF]));await sleep(100);let h=80;let hL=h&0xFF,hH=(h>>8)&0xFF;await writeChar(ctrlChar,new Uint8Array([0x22,0x21,0xA9,0x00,0x04,0x00,hL,hH,0x30,0x00,crc8([hL,hH,0x30,0x00]),0xFF]));await sleep(300);for(let yy=0;yy<h;yy++){let row=new Uint8Array(48);for(let xx=0;xx<200;xx++){if(yy<10||yy>=70)row[Math.floor(xx/8)]|=(1<<(xx%8));}if(dataChar.properties.writeWithoutResponse){await dataChar.writeValueWithoutResponse(row);}else{await dataChar.writeValueWithResponse(row);}await sleep(20);}await sleep(200);await writeChar(ctrlChar,new Uint8Array([0x22,0x21,0xAD,0x00,0x01,0x00,0x00,0x00,0xFF]));setPrintStatus('ทดสอบเสร็จ ✅ ดูว่ากระดาษออกไหม');unlockPrint();}catch(e){unlockPrint();setPrintStatus('ทดสอบไม่สำเร็จ: '+e.message,true);alert('ทดสอบไม่สำเร็จ: '+e.message)}}
+document.getElementById('dateInput').value=todayStr();refreshCustomerSelect();renderCust();calc();
+</script></body></html>
