@@ -63,7 +63,8 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{border:1px solid 
 <label>ดูข้อมูลเก่าแต่ละเดือน</label><select id="filterMonth" onchange="renderTable()"><option value="">ทุกเดือน</option></select><label>กรองหมู่</label><select id="filterVillage" onchange="renderTable()"><option value="">ทุกหมู่</option><option>3</option><option>6</option><option>9</option><option>10</option><option>13</option><option>14</option></select>
 <button class="btn green" onclick="shareLineSummary()">💬 แชร์รายงานสรุปทาง LINE</button>
 <button class="btn dark" onclick="exportCSV()">⬇️ ดาวน์โหลด CSV</button>
-<button class="btn orange" onclick="if(confirm('ลบข้อมูลจดทั้งหมด?')){localStorage.removeItem('kokloy_records');renderTable();}">🗑️ ล้างข้อมูลจด</button>
+<button class="btn orange" onclick="if(!this.dataset.ok){this.dataset.ok=1;this.innerText='⚠️ กดอีกครั้งเพื่อยืนยันลบทั้งหมด';this.style.background='#d93025';setTimeout(()=>{delete this.dataset.ok;this.innerText='ล้างข้อมูล';this.style.background='';},3000);return;}localStorage.removeItem('kokloy_records');records=[];renderTable();delete this.dataset.ok;this.innerText='ล้างข้อมูล';this.style.background='';"
+  >🗑️ ล้างข้อมูลจด</button>
 </div>
 <div class="card" style="overflow:auto"><table><thead><tr><th>วันที่</th><th>หมู่</th><th>ชื่อ</th><th>ก่อน-หลัง</th><th>หน่วย</th><th>เงิน</th><th>จัดการ</th></tr></thead><tbody id="tbody"></tbody></table></div>
 </div>
