@@ -15,7 +15,7 @@ label{display:block;font-size:14px;margin:10px 0 4px}input,select{width:100%;pad
 .green{background:#0b6b3a;color:#fff}.blue{background:#1877f2;color:#fff}.dark{background:#222;color:#fff}.orange{background:#ff7a00;color:#fff}.gray{background:#e5e7eb}
 .small{font-size:13px;color:#555}.big{font-size:28px;font-weight:800;text-align:center}
 #receiptPreview{background:#fff;width:100%;max-width:384px;margin:10px auto;border:1px dashed #999;padding:10px;font-family:monospace;font-size:14px;line-height:1.35;white-space:pre-wrap;word-break:break-word}
-table{width:100%;border-collapse:collapse;font-size:13px}th,td{border:1px solid #ddd;padding:6px;text-align:center}th{background:#0b6b3a;color:#fff}
+table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid #ddd;padding:5px 3px;text-align:center;word-break:break-word}th{background:#0b6b3a;color:#fff}
 .sum{display:flex;gap:8px}.sum div{flex:1;background:#e8f5ee;border-radius:10px;padding:10px;text-align:center}.sum b{font-size:18px}
 .badge{display:inline-block;background:#ffeeba;padding:2px 8px;border-radius:20px;font-size:12px}
 </style></head>
@@ -61,7 +61,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{border:1px solid 
 <div id="p3" class="page">
 <div class="card"><div class="sum"><div>จำนวนราย<br><b id="sCount">0</b></div><div>หน่วยรวม<br><b id="sUnits">0</b></div><div>ยอดเงินรวม<br><b id="sMoney">0</b> บาท</div></div>
 <label>ดูข้อมูลเก่าแต่ละเดือน</label><select id="filterMonth" onchange="renderTable()"><option value="">ทุกเดือน</option></select><label>กรองหมู่</label><select id="filterVillage" onchange="renderTable()"><option value="">ทุกหมู่</option><option>3</option><option>6</option><option>9</option><option>10</option><option>13</option><option>14</option></select>
-<button class="btn green" onclick="shareLineSummary()">💬 แชร์รายงานสรุปทาง LINE</button>
+<button class="btn green" onclick="shareLineSummary()">🖼️ แชร์ตารางทาง LINE (ภาพ)</button>
 
 </div>
 <div class="card" style="overflow:auto"><table><thead><tr><th>วันที่</th><th>หมู่</th><th>ชื่อ</th><th>ก่อน-หลัง</th><th>หน่วย</th><th>เงิน</th><th>จัดการ</th></tr></thead><tbody id="tbody"></tbody></table></div>
@@ -137,9 +137,75 @@ function saveAndPrint(){let sel=document.getElementById('customer');if(sel.value
 // อัปเดตเป็นเลขครั้งก่อนสำหรับเดือนถัดไปทันที
 c.prev=cu;c.lastDate=d;localStorage.setItem('kokloy_customers',JSON.stringify(customers));autoBackupSilent();
 document.getElementById('prev').value=cu;document.getElementById('curr').value='';calc();alert('บันทึกแล้ว ✅ เลขครั้งก่อนอัปเดตเป็น '+cu+' แล้ว');printReceipt(rec);}
-function renderTable(){let months=[...new Set(records.map(r=>r.date.slice(0,7)))].sort().reverse();let ms=document.getElementById('filterMonth');if(ms){let cur=ms.value;ms.innerHTML='<option value="">ทุกเดือน</option>'+months.map(m=>{let [yy,mm]=m.split('-');return `<option value="${m}">${thaiMonth(mm)} ${parseInt(yy)+543}</option>`}).join('');ms.value=cur;}let mo=ms?ms.value:'';let f=document.getElementById('filterVillage').value;let list=records.filter(r=>(!f||String(r.village)==f)&&(!mo||r.date.slice(0,7)==mo));let tc=list.length,tu=list.reduce((s,r)=>s+r.units,0),tm=list.reduce((s,r)=>s+r.amount,0);document.getElementById('sCount').textContent=tc;document.getElementById('sUnits').textContent=tu;document.getElementById('sMoney').textContent=tm.toLocaleString();document.getElementById('tbody').innerHTML=list.map((r,i)=>`<tr><td>${fmtDate(r.date)}</td><td>${r.village}</td><td>${r.name}<br><span class="small">${r.meter}</span></td><td>${r.prev}-${r.curr}</td><td>${r.units}</td><td>${r.amount}</td><td><button onclick="reprint(${records.indexOf(r)})">🖨️</button> <button onclick="shareOne(${records.indexOf(r)})">LINE</button></td></tr>`).join('')||'<tr><td colspan=7>ยังไม่มีข้อมูล</td></tr>';}
+function renderTable(){let months=[...new Set(records.map(r=>r.date.slice(0,7)))].sort().reverse();let ms=document.getElementById('filterMonth');if(ms){let cur=ms.value;ms.innerHTML='<option value="">ทุกเดือน</option>'+months.map(m=>{let [yy,mm]=m.split('-');return `<option value="${m}">${thaiMonth(mm)} ${parseInt(yy)+543}</option>`}).join('');ms.value=cur;}let mo=ms?ms.value:'';let f=document.getElementById('filterVillage').value;let list=records.filter(r=>(!f||String(r.village)==f)&&(!mo||r.date.slice(0,7)==mo));let tc=list.length,tu=list.reduce((s,r)=>s+r.units,0),tm=list.reduce((s,r)=>s+r.amount,0);document.getElementById('sCount').textContent=tc;document.getElementById('sUnits').textContent=tu;document.getElementById('sMoney').textContent=tm.toLocaleString();document.getElementById('tbody').innerHTML=list.map((r,i)=>`<tr><td>${fmtDate(r.date)}</td><td>${r.village}</td><td>${r.name}<br><span class="small">${r.meter}</span></td><td>${r.prev}-${r.curr}</td><td>${r.units}</td><td>${r.amount}</td><td><button onclick="reprint(${records.indexOf(r)})">🖨️</button> <button onclick="deleteRecord(${records.indexOf(r)})" style="background:#dc2626;color:#fff;border:0;border-radius:6px;padding:5px 8px;font-weight:700">ลบ</button></td></tr>`).join('')||'<tr><td colspan=7>ยังไม่มีข้อมูล</td></tr>';}
 function reprint(i){printReceipt(records[i]);}
-function shareLineSummary(){let f=document.getElementById('filterVillage').value;let list=records.filter(r=>!f||String(r.village)==f);let tu=list.reduce((s,r)=>s+r.units,0),tm=list.reduce((s,r)=>s+r.amount,0);let txt=`💧 สรุปค่าน้ำประปาบ้านโคกลอย${f?' หมู่ '+f:''}\nจำนวน ${list.length} ราย • ${tu} หน่วย • ${tm.toLocaleString()} บาท\n`+list.map(r=>`${r.name} ${r.units}หน่วย ${r.amount}บ.`).join('\n');window.open('https://line.me/R/msg/text/?'+encodeURIComponent(txt),'_blank');}
+async function shareLineSummary(){
+ let mo=document.getElementById('filterMonth').value;
+ let f=document.getElementById('filterVillage').value;
+ let list=records.filter(r=>(!f||String(r.village)==f)&&(!mo||r.date.slice(0,7)==mo));
+ if(!list.length){alert('ยังไม่มีข้อมูลในเดือน/หมู่ที่เลือก');return;}
+ list=[...list].sort((a,b)=>(+a.village)-(+b.village)||a.name.localeCompare(b.name,'th'));
+ let villages=[...new Set(list.map(r=>String(r.village)))];
+ const W=1080, rowH=52, headH=56, secH=58;
+ let H=210;
+ villages.forEach(v=>{let n=list.filter(r=>String(r.village)==v).length; H+=secH+headH+n*rowH+rowH+18;});
+ H+=120;
+ let cv=document.createElement('canvas'); cv.width=W; cv.height=H;
+ let x=cv.getContext('2d');
+ x.fillStyle='#ffffff'; x.fillRect(0,0,W,H);
+ x.fillStyle='#0b6b3a'; x.fillRect(0,0,W,150);
+ x.fillStyle='#fff'; x.textAlign='center';
+ x.font='900 44px sans-serif'; x.fillText('💧 การประปาบ้านโคกลอย',W/2,62);
+ let title=mo?('ประจำเดือน '+thaiMonth(mo.slice(5,7))+' '+(parseInt(mo.slice(0,4))+543)):'รายงานค่าน้ำทุกเดือน';
+ if(f) title+='  •  หมู่ '+f;
+ x.font='700 34px sans-serif'; x.fillText(title,W/2,115);
+ let cols=[{t:'วันที่',w:150},{t:'ชื่อ',w:300},{t:'เลขมิเตอร์',w:140},{t:'ก่อน-หลัง',w:180},{t:'หน่วย',w:110},{t:'เงิน (บาท)',w:160}];
+ // total width 1040, margin 20
+ let y=175, grandU=0, grandM=0;
+ villages.forEach(v=>{
+   let rows=list.filter(r=>String(r.village)==v);
+   x.fillStyle='#e8f5ee'; x.fillRect(20,y,W-40,secH);
+   x.fillStyle='#0b6b3a'; x.textAlign='left'; x.font='900 34px sans-serif';
+   x.fillText('หมู่ '+v+'  ('+rows.length+' ราย)',36,y+40);
+   y+=secH;
+   // header
+   let cx=20; x.font='900 26px sans-serif';
+   cols.forEach(c=>{x.fillStyle='#0b6b3a';x.fillRect(cx,y,c.w,headH);x.fillStyle='#fff';x.textAlign='center';x.fillText(c.t,cx+c.w/2,y+37);cx+=c.w;});
+   y+=headH;
+   let su=0, sm=0;
+   rows.forEach((r,i)=>{
+     su+=r.units; sm+=r.amount;
+     x.fillStyle=i%2?'#f7f7f7':'#ffffff'; x.fillRect(20,y,W-40,rowH);
+     x.strokeStyle='#dddddd'; x.strokeRect(20,y,W-40,rowH);
+     let vals=[fmtDate(r.date),r.name,String(r.meter),r.prev+'-'+r.curr,String(r.units),String(r.amount)];
+     cx=20; x.fillStyle='#111'; x.font='600 26px sans-serif';
+     vals.forEach((val,j)=>{x.textAlign=j==1?'left':'center'; let tx=j==1?cx+12:cx+cols[j].w/2;
+       let txt=val; while(x.measureText(txt).width>cols[j].w-16 && txt.length>3) txt=txt.slice(0,-1);
+       x.fillText(txt,tx,y+35); cx+=cols[j].w;});
+     y+=rowH;
+   });
+   grandU+=su; grandM+=sm;
+   x.fillStyle='#fff3cd'; x.fillRect(20,y,W-40,rowH); x.strokeStyle='#dddddd'; x.strokeRect(20,y,W-40,rowH);
+   x.fillStyle='#111'; x.font='900 28px sans-serif'; x.textAlign='right';
+   x.fillText('รวมหมู่ '+v,20+150+300+140+180-12,y+36);
+   x.textAlign='center';
+   x.fillText(String(su),20+150+300+140+180+55,y+36);
+   x.fillText(sm.toLocaleString(),20+150+300+140+180+110+80,y+36);
+   y+=rowH+18;
+ });
+ x.fillStyle='#0b6b3a'; x.fillRect(20,y,W-40,84);
+ x.fillStyle='#fff'; x.textAlign='center'; x.font='900 36px sans-serif';
+ x.fillText('ยอดรวมทั้งหมด  '+list.length+' ราย  •  '+grandU+' หน่วย  •  '+grandM.toLocaleString()+' บาท',W/2,y+55);
+ cv.toBlob(async blob=>{
+   let file=new File([blob],'ตารางค่าน้ำโคกลอย.png',{type:'image/png'});
+   if(navigator.canShare && navigator.canShare({files:[file]})){
+     try{await navigator.share({files:[file],title:'ตารางค่าน้ำประปาบ้านโคกลอย'});return;}catch(e){if(e.name==='AbortError')return;}
+   }
+   let a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='ตารางค่าน้ำโคกลอย.png'; a.click();
+   alert('บันทึกรูปตารางแล้ว ✅ เปิด LINE แล้วเลือกรูปนี้ส่งได้เลย');
+ },'image/png');
+}
+function deleteRecord(i){let r=records[i];if(!r)return;if(!confirm('ลบรายการนี้ใช่ไหม?\n\n'+r.name+' หมู่ '+r.village+'\nวันที่ '+fmtDate(r.date)+'  '+r.prev+'-'+r.curr+' = '+r.units+' หน่วย  '+r.amount+' บาท\n\nลบแล้วกู้คืนรายการนี้ไม่ได้'))return;records.splice(i,1);localStorage.setItem('kokloy_records',JSON.stringify(records));if(typeof autoBackupSilent==='function')autoBackupSilent();renderTable();if(typeof fillPrev==='function')fillPrev();alert('ลบแล้ว ✅');}
 function shareOne(i){let r=records[i];let txt=`💧 ใบเสร็จค่าน้ำโคกลอย\nวันที่ ${fmtDate(r.date)} หมู่ ${r.village}\n${r.name} (${r.meter})\nก่อน ${r.prev} หลัง ${r.curr} = ${r.units} หน่วย\nยอด ${r.amount} บาท`;window.open('https://line.me/R/msg/text/?'+encodeURIComponent(txt),'_blank');}
 function shareLineOne(){let sel=document.getElementById('customer');let name=sel.selectedOptions[0]?sel.selectedOptions[0].textContent:'-';let txt=`💧 ใบเสร็จค่าน้ำโคกลอย\nวันที่ ${fmtDate(document.getElementById('dateInput').value||todayStr())} หมู่ ${document.getElementById('village').value}\n${name}\nก่อน ${document.getElementById('prev').value} หลัง ${document.getElementById('curr').value} = ${document.getElementById('units').textContent} หน่วย\nยอด ${document.getElementById('amount').textContent} บาท`;window.open('https://line.me/R/msg/text/?'+encodeURIComponent(txt),'_blank');}
 
