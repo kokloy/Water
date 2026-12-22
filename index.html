@@ -1,12 +1,12 @@
 <!DOCTYPE html>
 <html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>การประปาบ้านโคกลอย</title>
+<title>การประปาบ้านโคกลอย ตัวใหม่</title>
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:system-ui,'Prompt',sans-serif;background:#eef2f5;color:#111}
 header{background:#0b6b3a;color:#fff;padding:14px 12px;text-align:center;position:sticky;top:0;z-index:10}
 header h1{margin:0;font-size:20px}header p{margin:2px 0 0;font-size:13px;opacity:.9}
 nav{display:flex;background:#fff;position:sticky;top:64px;z-index:9;border-bottom:1px solid #ddd}
-nav button{flex:1;padding:12px 4px;border:0;background:#fff;font-size:15px;cursor:pointer}nav button.on{background:#0b6b3a;color:#fff;font-weight:700}
+nav button{flex:1;min-width:0;padding:10px 2px;border:0;background:#fff;font-size:13px;line-height:1.25;cursor:pointer;word-break:break-word}nav button.on{background:#0b6b3a;color:#fff;font-weight:700}
 .page{display:none;padding:12px;max-width:640px;margin:auto}.page.on{display:block}
 .card{background:#fff;border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:0 1px 4px rgba(0,0,0,.08)}
 label{display:block;font-size:14px;margin:10px 0 4px}input,select{width:100%;padding:11px;border:1px solid #ccc;border-radius:8px;font-size:16px}
@@ -21,7 +21,7 @@ table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid 
 </style></head>
 <body>
 <header><h1>💧 การประปาบ้านโคกลอย</h1><p>อัตราค่าน้ำ 5 บาท / หน่วย • เครื่องพิมพ์ MXW-W5 (C15 PRO)</p></header>
-<nav><button class="on" onclick="show(1,this)">🧾 จดมิเตอร์</button><button onclick="show(2,this)">👥 เพิ่มชื่อล่วงหน้า</button><button onclick="show(3,this)">📊 ตาราง & แชร์ LINE</button><button onclick="show(4,this)">💾 สำรองข้อมูล</button></nav>
+<nav><button class="on" onclick="show(1,this)">🧾 จดมิเตอร์</button><button onclick="show(2,this)">👥 ลูกบ้าน</button><button onclick="show(3,this)">📊 ตาราง LINE</button><button onclick="show(4,this)">💾 สำรอง</button></nav>
 
 <!-- PAGE 1 -->
 <div id="p1" class="page on">
@@ -72,13 +72,11 @@ table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid 
 <div id="p4" class="page">
 <div class="card"><b>สำรองข้อมูล</b>
 <button class="btn green" onclick="backupToSheet()">📤 สำรองข้อมูลไปชีต</button>
+<button class="btn orange" onclick="restoreFromSheet()">♻️ กู้คืนข้อมูลจากชีต</button>
 <p class="small" id="sheetMsg">ลิงก์ชีตใส่ไว้ให้แล้ว กดปุ่มเขียวด้านบนได้เลย</p>
 <p class="small">สำรองล่าสุด: <span id="lastBackup">ยังไม่เคยสำรอง</span></p>
 <button class="btn gray" onclick="let d=document.getElementById('moreBackup');d.style.display=d.style.display==='none'?'block':'none';this.textContent=d.style.display==='none'?'⚙️ เพิ่มเติม':'⚙️ ซ่อนเพิ่มเติม'">⚙️ เพิ่มเติม</button>
 <div id="moreBackup" style="display:none">
-<button class="btn blue" onclick="exportBackup()">💾 สำรองข้อมูลลงเครื่อง (.json)</button>
-<label class="btn orange" style="display:block;text-align:center;cursor:pointer">♻️ กู้คืนข้อมูลจากไฟล์สำรอง<input type="file" accept=".json" style="display:none" onchange="importBackup(event)"></label>
-<button class="btn gray" onclick="restoreAutoBackup()">↩️ กู้คืนจากสำรองอัตโนมัติในเครื่อง</button>
 <button class="btn dark" onclick="exportCSV()">⬇️ ดาวน์โหลด CSV</button>
 <button class="btn orange" onclick="if(confirm('ลบข้อมูลจดทั้งหมด?')){localStorage.removeItem('kokloy_records');renderTable();}">🗑️ ล้างข้อมูลจด</button>
 </div>
@@ -209,12 +207,38 @@ function deleteRecord(i){let r=records[i];if(!r)return;if(!confirm('ลบรา
 function shareOne(i){let r=records[i];let txt=`💧 ใบเสร็จค่าน้ำโคกลอย\nวันที่ ${fmtDate(r.date)} หมู่ ${r.village}\n${r.name} (${r.meter})\nก่อน ${r.prev} หลัง ${r.curr} = ${r.units} หน่วย\nยอด ${r.amount} บาท`;window.open('https://line.me/R/msg/text/?'+encodeURIComponent(txt),'_blank');}
 function shareLineOne(){let sel=document.getElementById('customer');let name=sel.selectedOptions[0]?sel.selectedOptions[0].textContent:'-';let txt=`💧 ใบเสร็จค่าน้ำโคกลอย\nวันที่ ${fmtDate(document.getElementById('dateInput').value||todayStr())} หมู่ ${document.getElementById('village').value}\n${name}\nก่อน ${document.getElementById('prev').value} หลัง ${document.getElementById('curr').value} = ${document.getElementById('units').textContent} หน่วย\nยอด ${document.getElementById('amount').textContent} บาท`;window.open('https://line.me/R/msg/text/?'+encodeURIComponent(txt),'_blank');}
 
-const SHEET_URL="https://script.google.com/macros/s/AKfycbzB3s_o4BkYB0OmSQaflUzfNm8z5HICKSxgwJutHF_spR3pLmPGnJ2rrLZPNYQvkD0sdA/exec";
+const SHEET_URL="https://script.google.com/macros/s/AKfycbw8QExoCYTo38ZlDDSDfWpFWKJO9c70S4KiWST66KubTGGdspOe27FUoFXjY3T6TNT8aQ/exec";
 function showBackupTime(){let e=document.getElementById('lastBackup');if(e)e.textContent=localStorage.getItem('kokloy_last_backup')||'ยังไม่เคยสำรอง';}
 function autoBackupSilent(){try{localStorage.setItem('kokloy_auto_backup',JSON.stringify({customers:customers,records:records,savedAt:new Date().toISOString()}));}catch(e){}}
 function exportBackup(){let data={customers:customers,records:records,savedAt:new Date().toISOString()};let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));a.download='kokloy-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click();localStorage.setItem('kokloy_last_backup',new Date().toLocaleString('th-TH'));showBackupTime();}
 function importBackup(ev){let f=ev.target.files[0];if(!f)return;let rd=new FileReader();rd.onload=function(){try{let d=JSON.parse(rd.result);if(!d.customers&&!d.records)throw 0;if(!confirm('กู้คืนข้อมูลจากไฟล์นี้? ข้อมูลปัจจุบันจะถูกแทนที่'))return;customers=d.customers||[];records=d.records||[];localStorage.setItem('kokloy_customers',JSON.stringify(customers));localStorage.setItem('kokloy_records',JSON.stringify(records));autoBackupSilent();refreshCustomerSelect();renderCust();renderTable();alert('กู้คืนสำเร็จ ✅');}catch(e){alert('ไฟล์สำรองไม่ถูกต้อง');}};rd.readAsText(f);ev.target.value='';}
 function restoreAutoBackup(){let d=JSON.parse(localStorage.getItem('kokloy_auto_backup')||'null');if(!d){alert('ยังไม่มีสำรองอัตโนมัติ');return;}if(!confirm('กู้คืนจากสำรองอัตโนมัติล่าสุดในเครื่อง?'))return;customers=d.customers||[];records=d.records||[];localStorage.setItem('kokloy_customers',JSON.stringify(customers));localStorage.setItem('kokloy_records',JSON.stringify(records));refreshCustomerSelect();renderCust();renderTable();alert('กู้คืนสำเร็จ ✅');}
+function restoreFromSheet(){
+ let m=document.getElementById('sheetMsg');
+ if(m)m.textContent='กำลังดึงข้อมูลจากชีต... รอสักครู่';
+ let cb='kokloyCb'+Date.now();
+ let sc=document.createElement('script');
+ let timer=setTimeout(function(){cleanup();if(m)m.textContent='ดึงจากชีตไม่สำเร็จ ❌ เช็กอินเทอร์เน็ตแล้วลองใหม่';},30000);
+ function cleanup(){clearTimeout(timer);delete window[cb];if(sc.parentNode)sc.parentNode.removeChild(sc);}
+ window[cb]=function(d){
+   cleanup();
+   try{
+     if(!d||!d.ok)throw new Error((d&&d.error)||'ชีตไม่ส่งข้อมูลกลับ');
+     if(!(d.customers||[]).length && !(d.records||[]).length){if(m)m.textContent='ในชีตยังไม่มีข้อมูล ไม่ได้กู้คืน ข้อมูลในแอปยังอยู่ครบ';alert('ในชีตยังไม่มีข้อมูลครับ\nไม่ได้กู้คืน ข้อมูลในแอปยังอยู่ครบ');return;}
+     if(!confirm('ในชีตมีข้อมูล:\nลูกบ้าน '+(d.customers||[]).length+' ราย\nรายการจด '+(d.records||[]).length+' รายการ\n\nกดตกลง = เอาชุดนี้มาแทนข้อมูลในแอปตอนนี้\nกดยกเลิก = ไม่ทำอะไร ข้อมูลเดิมอยู่ครบ')){if(m)m.textContent='ยกเลิกการกู้คืน ข้อมูลในแอปยังอยู่ครบ';return;}
+     customers=(d.customers||[]).map(function(c){return {village:String(c.village),name:c.name,meter:String(c.meter),start:parseFloat(c.prev)||0,prev:parseFloat(c.prev)||0,lastDate:c.lastDate||''};});
+     records=(d.records||[]).map(function(r){return {date:r.date,prevDate:'',village:String(r.village),name:r.name,meter:String(r.meter),prev:parseFloat(r.prev)||0,curr:parseFloat(r.curr)||0,units:parseFloat(r.units)||0,amount:parseFloat(r.amount)||0};});
+     localStorage.setItem('kokloy_customers',JSON.stringify(customers));
+     localStorage.setItem('kokloy_records',JSON.stringify(records));
+     autoBackupSilent();refreshCustomerSelect();renderCust();renderTable();
+     if(m)m.textContent='กู้คืนจากชีตสำเร็จ ✅ ลูกบ้าน '+customers.length+' ราย • รายการจด '+records.length+' รายการ';
+     alert('กู้คืนจากชีตสำเร็จ ✅\nลูกบ้าน '+customers.length+' ราย\nรายการจด '+records.length+' รายการ');
+   }catch(e){if(m)m.textContent='กู้คืนไม่สำเร็จ ❌ '+e.message;alert('กู้คืนไม่สำเร็จ: '+e.message);}
+ };
+ sc.onerror=function(){cleanup();if(m)m.textContent='ดึงจากชีตไม่สำเร็จ ❌ เช็กอินเทอร์เน็ตแล้วลองใหม่';};
+ sc.src=SHEET_URL+'?action=restore&callback='+cb+'&t='+Date.now();
+ document.body.appendChild(sc);
+}
 function backupToSheet(){let m=document.getElementById('sheetMsg');if(m)m.textContent='กำลังส่งไปชีต... รอสักครู่';let data={customers:customers,records:records,savedAt:new Date().toLocaleString('th-TH')};fetch(SHEET_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify(data)}).then(function(){if(m)m.textContent='ส่งไปชีตแล้ว ✅ '+new Date().toLocaleString('th-TH');localStorage.setItem('kokloy_last_backup',new Date().toLocaleString('th-TH'));showBackupTime();}).catch(function(e){if(m)m.textContent='ส่งไม่สำเร็จ: '+e.message;});}
 function exportCSV(){let csv='date,village,name,meter,prev,curr,units,amount\n'+records.map(r=>[r.date,r.village,r.name,r.meter,r.prev,r.curr,r.units,r.amount].join(',')).join('\n');let a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv'}));a.download='kokloy.csv';a.click();}
 // ---- BLE MXW-W5 ----
