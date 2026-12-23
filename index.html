@@ -107,7 +107,7 @@ function refreshCustomerSelect(){let v=document.getElementById('village').value;
 function selectByMeter(){let m=document.getElementById('meter');if(m.value==='')return;document.getElementById('customer').value=m.value;fillPrev();}
 document.getElementById('village').onchange=refreshCustomerSelect;
 function fillPrev(){let sel=document.getElementById('customer');if(sel.value===''){document.getElementById('prev').value='';document.getElementById('meter').value='';calc();return}let c=customers[+sel.value];document.getElementById('meter').value=sel.value;document.getElementById('prev').value=c.prev!=null?c.prev:(c.start||0);calc();}
-function calc(){let p=parseFloat(document.getElementById('prev').value)||0;let cu=parseFloat(document.getElementById('curr').value)||0;let u=Math.max(0,cu-p);document.getElementById('units').textContent=u;document.getElementById('amount').textContent=(u*5).toLocaleString();updatePreview();}
+function calc(){let p=parseFloat(document.getElementById('prev').value)||0;let cu=parseFloat(document.getElementById('curr').value)||0;let u=Math.max(0,cu-p);document.getElementById('units').textContent=u;document.getElementById('amount').textContent=Math.max(5,u*5).toLocaleString();updatePreview();}
 function updatePreview(){let d=document.getElementById('dateInput').value||todayStr();let sel=document.getElementById('customer');let name=sel.selectedOptions[0]?sel.selectedOptions[0].textContent.split(' (')[0]:'-';let meter=(sel.value!==''&&customers[+sel.value])?customers[+sel.value].meter:'-';let v=document.getElementById('village').value;let p=document.getElementById('prev').value||0;let cu=document.getElementById('curr').value||0;let u=document.getElementById('units').textContent;let amt=document.getElementById('amount').textContent;
 document.getElementById('receiptPreview').textContent=`การประปาบ้านโคกลอย
 ------------------------
@@ -133,7 +133,7 @@ function currentRec(){let sel=document.getElementById('customer');if(sel.value==
  // ถ้าบันทึกไปแล้ว prev จะกลายเป็น curr ให้ใช้ใบที่บันทึกไว้
  if(lastSavedRec&&lastSavedRec.meter===c.meter&&lastSavedRec.curr===cu&&p===cu)return lastSavedRec;
  let u=Math.max(0,cu-p);let d=document.getElementById('dateInput').value||todayStr();
- return {date:d,prevDate:c.lastDate||'',village:document.getElementById('village').value,meter:c.meter,name:c.name,prev:p,curr:cu,units:u,amount:u*5};}
+ return {date:d,prevDate:c.lastDate||'',village:document.getElementById('village').value,meter:c.meter,name:c.name,prev:p,curr:cu,units:u,amount:Math.max(5,u*5)};}
 function saveOnly(){let rec=currentRec();if(!rec)return;let key=rec.meter+'|'+rec.date+'|'+rec.prev+'|'+rec.curr;
  if(key===lastSavedKey){alert('ใบนี้บันทึกไปแล้วครับ ไม่บันทึกซ้ำ');return;}
  let sel=document.getElementById('customer');let c=customers[+sel.value];
