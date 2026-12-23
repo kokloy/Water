@@ -21,7 +21,7 @@ table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid 
 </style></head>
 <body>
 <header><h1>💧 การประปาบ้านโคกลอย</h1><p>อัตราค่าน้ำ 5 บาท / หน่วย • เครื่องพิมพ์ MXW-W5 (C15 PRO)</p></header>
-<nav><button class="on" onclick="show(1,this)">🧾 จดมิเตอร์</button><button onclick="show(2,this)">👥 ลูกบ้าน</button><button onclick="show(3,this)">📊 ตาราง LINE</button><button onclick="show(4,this)">💾 สำรอง</button></nav>
+<nav><button class="on" onclick="show(1,this)">🧾 จดมิเตอร์</button><button onclick="show(5,this)">✅ เช็กตกหล่น</button><button onclick="show(2,this)">👥 ลูกบ้าน</button><button onclick="show(3,this)">📊 ตาราง LINE</button><button onclick="show(4,this)">💾 สำรอง</button></nav>
 
 <!-- PAGE 1 -->
 <div id="p1" class="page on">
@@ -83,12 +83,24 @@ table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid 
 </div>
 </div>
 
+<!-- PAGE 5 -->
+<div id="p5" class="page">
+<div class="card"><b>✅ เช็กคนที่ยังไม่จดเลขหลัง</b>
+<p class="small">เลือกเดือนกับหมู่ แล้วดูรายชื่อที่ยังไม่มีรายการจดในเดือนนั้น กดที่ชื่อเพื่อไปจดได้เลย</p>
+<label>เดือนที่เช็ก</label><select id="missMonth" onchange="renderMissing()"></select>
+<label>หมู่</label><select id="missVillage" onchange="renderMissing()"><option value="">ทุกหมู่</option><option>3</option><option>6</option><option>9</option><option>10</option><option>13</option><option>14</option></select>
+<div class="sum" style="margin-top:12px"><div>ลูกบ้านทั้งหมด<br><b id="missTotal">0</b></div><div>จดแล้ว<br><b id="missDone">0</b></div><div>ยังไม่จด<br><b id="missLeft" style="color:#dc2626">0</b></div></div>
+<p class="small" id="missMsg"></p>
+</div>
+<div class="card"><div id="missList"></div></div>
+</div>
+
 <canvas id="printCanvas" width="384" height="1200" style="display:none"></canvas>
 <script>
 let customers=JSON.parse(localStorage.getItem('kokloy_customers')||'[]');
 let records=JSON.parse(localStorage.getItem('kokloy_records')||'[]');
 let device=null,ctrlChar=null,dataChar=null;
-function show(n,btn){document.querySelectorAll('.page').forEach(p=>p.classList.remove('on'));document.getElementById('p'+n).classList.add('on');document.querySelectorAll('nav button').forEach(b=>b.classList.remove('on'));btn.classList.add('on');if(n==3)renderTable();if(n==2)renderCust();}
+function show(n,btn){document.querySelectorAll('.page').forEach(p=>p.classList.remove('on'));document.getElementById('p'+n).classList.add('on');document.querySelectorAll('nav button').forEach(b=>b.classList.remove('on'));btn.classList.add('on');if(n==3)renderTable();if(n==2)renderCust();if(n==5)renderMissing();}
 function todayStr(){let d=new Date();return d.toISOString().slice(0,10)}
 function fmtDate(dstr){if(!dstr)return'';let [y,m,d]=dstr.split('-');return d+'/'+m+'/'+(parseInt(y)+543)}
 function refreshCustomerSelect(){let v=document.getElementById('village').value;let list=customers.filter(c=>String(c.village)==String(v));let sel=document.getElementById('customer');sel.innerHTML=list.length?list.map(c=>`<option value="${customers.indexOf(c)}">${c.name} (${c.meter})</option>`).join(''):'<option value="">-- ยังไม่มีรายชื่อหมู่นี้ --</option>';let byMeter=list.slice().sort((a,b)=>String(a.meter).localeCompare(String(b.meter),undefined,{numeric:true}));let msel=document.getElementById('meter');msel.innerHTML=byMeter.length?byMeter.map(c=>`<option value="${customers.indexOf(c)}">${c.meter} - ${c.name}</option>`).join(''):'<option value="">-- ยังไม่มีเลขมิเตอร์หมู่นี้ --</option>';fillPrev();}
@@ -135,6 +147,18 @@ function saveAndPrint(){let sel=document.getElementById('customer');if(sel.value
 // อัปเดตเป็นเลขครั้งก่อนสำหรับเดือนถัดไปทันที
 c.prev=cu;c.lastDate=d;localStorage.setItem('kokloy_customers',JSON.stringify(customers));autoBackupSilent();
 document.getElementById('prev').value=cu;document.getElementById('curr').value='';calc();alert('บันทึกแล้ว ✅ เลขครั้งก่อนอัปเดตเป็น '+cu+' แล้ว');printReceipt(rec);}
+
+function renderMissing(){let ms=document.getElementById('missMonth');if(!ms.options.length){let opts=[];let d=new Date();for(let i=0;i<6;i++){let x=new Date(d.getFullYear(),d.getMonth()-i,1);let v=x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0');opts.push(v);}records.forEach(r=>{let v=(r.date||'').slice(0,7);if(v&&!opts.includes(v))opts.push(v);});opts.sort().reverse();ms.innerHTML=opts.map(v=>{let a=v.split('-');return `<option value="${v}">${thaiMonth(a[1])} ${parseInt(a[0])+543}</option>`}).join('');ms.value=opts[0];}
+let mo=ms.value;let f=document.getElementById('missVillage').value;
+let doneMeters=new Set(records.filter(r=>(r.date||'').slice(0,7)==mo).map(r=>String(r.meter)));
+let all=customers.filter(c=>!f||String(c.village)==f);
+let miss=all.filter(c=>!doneMeters.has(String(c.meter))).sort((a,b)=>(+a.village)-(+b.village)||String(a.meter).localeCompare(String(b.meter),undefined,{numeric:true}));
+document.getElementById('missTotal').textContent=all.length;
+document.getElementById('missDone').textContent=all.length-miss.length;
+document.getElementById('missLeft').textContent=miss.length;
+document.getElementById('missMsg').textContent=miss.length?('เหลืออีก '+miss.length+' รายที่ยังไม่จดในเดือนนี้'):'🎉 จดครบทุกคนในหมู่ที่เลือกแล้ว';
+document.getElementById('missList').innerHTML=miss.map(c=>`<button class="btn gray" style="text-align:left" onclick="goRecord(${customers.indexOf(c)})">หมู่ ${c.village} • ${c.meter} • ${c.name}<br><span class="small">เลขก่อน ${c.prev!=null?c.prev:''} — กดเพื่อไปจดเลขหลัง</span></button>`).join('')||'<p class="small">ไม่มีรายชื่อตกหล่นครับ</p>';}
+function goRecord(i){let c=customers[i];document.getElementById('village').value=String(c.village);refreshCustomerSelect();document.getElementById('customer').value=String(i);document.getElementById('meter').value=String(i);fillPrev();show(1,document.querySelectorAll('nav button')[0]);window.scrollTo(0,0);let cur=document.getElementById('curr');if(cur){cur.value='';calc();cur.focus();}}
 function renderTable(){let months=[...new Set(records.map(r=>r.date.slice(0,7)))].sort().reverse();let ms=document.getElementById('filterMonth');if(ms){let cur=ms.value;ms.innerHTML='<option value="">ทุกเดือน</option>'+months.map(m=>{let [yy,mm]=m.split('-');return `<option value="${m}">${thaiMonth(mm)} ${parseInt(yy)+543}</option>`}).join('');ms.value=cur;}let mo=ms?ms.value:'';let f=document.getElementById('filterVillage').value;let list=records.filter(r=>(!f||String(r.village)==f)&&(!mo||r.date.slice(0,7)==mo));let tc=list.length,tu=list.reduce((s,r)=>s+r.units,0),tm=list.reduce((s,r)=>s+r.amount,0);document.getElementById('sCount').textContent=tc;document.getElementById('sUnits').textContent=tu;document.getElementById('sMoney').textContent=tm.toLocaleString();document.getElementById('tbody').innerHTML=list.map((r,i)=>`<tr><td>${fmtDate(r.date)}</td><td>${r.village}</td><td>${r.name}<br><span class="small">${r.meter}</span></td><td>${r.prev}-${r.curr}</td><td>${r.units}</td><td>${r.amount}</td><td><button onclick="reprint(${records.indexOf(r)})">🖨️</button> <button onclick="deleteRecord(${records.indexOf(r)})" style="background:#dc2626;color:#fff;border:0;border-radius:6px;padding:5px 8px;font-weight:700">ลบ</button></td></tr>`).join('')||'<tr><td colspan=7>ยังไม่มีข้อมูล</td></tr>';}
 function reprint(i){printReceipt(records[i]);}
 async function shareLineSummary(){
