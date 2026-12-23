@@ -18,10 +18,11 @@ label{display:block;font-size:14px;margin:10px 0 4px}input,select{width:100%;pad
 table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid #ddd;padding:5px 3px;text-align:center;word-break:break-word}th{background:#0b6b3a;color:#fff}
 .sum{display:flex;gap:8px}.sum div{flex:1;background:#e8f5ee;border-radius:10px;padding:10px;text-align:center}.sum b{font-size:18px}
 .badge{display:inline-block;background:#ffeeba;padding:2px 8px;border-radius:20px;font-size:12px}
+.rtable{font-size:15px;margin-top:8px}.rtable th{padding:10px 4px;font-size:15px}.rtable td{padding:4px}.rtable td input{padding:10px 4px;text-align:center;font-size:18px;font-weight:700;border:1px solid #bbb}.rtable tfoot th{font-size:17px;padding:11px 4px;background:#fff3cd;color:#000}
 </style></head>
 <body>
 <header><h1>💧 การประปาบ้านโคกลอย</h1><p>อัตราค่าน้ำ 5 บาท / หน่วย • เครื่องพิมพ์ MXW-W5 (C15 PRO)</p></header>
-<nav><button class="on" onclick="show(1,this)">🧾 จดมิเตอร์</button><button onclick="show(5,this)">✅ เช็กตกหล่น</button><button onclick="show(2,this)">👥 ลูกบ้าน</button><button onclick="show(3,this)">📊 ตาราง LINE</button><button onclick="show(4,this)">💾 สำรอง</button></nav>
+<nav><button class="on" onclick="show(1,this)">🧾 จดมิเตอร์</button><button onclick="show(5,this)">✅ เช็กตกหล่น</button><button onclick="show(2,this)">👥 ลูกบ้าน</button><button onclick="show(3,this)">📊 ตาราง LINE</button><button onclick="show(6,this)">📋 รายงาน</button><button onclick="show(4,this)">💾 สำรอง</button></nav>
 
 <!-- PAGE 1 -->
 <div id="p1" class="page on">
@@ -95,12 +96,32 @@ table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid 
 <div class="card"><div id="missList"></div></div>
 </div>
 
+<!-- PAGE 6 REPORT -->
+<div id="p6" class="page">
+<div class="card">
+<h2 style="text-align:center;margin:4px 0">รายงานส่งยอดประปาบ้านโคกลอย</h2>
+<label>ประจำเดือน</label><select id="rMonth" onchange="renderReport(false)"></select>
+<p class="small">จำนวนเงินดึงจากข้อมูลที่จดไว้ให้อัตโนมัติ ช่องหักกรรมการกรอกเอง ยอดคงเหลือคิดให้เอง</p>
+<table class="rtable"><colgroup><col style="width:17%"><col style="width:27%"><col style="width:29%"><col style="width:27%"></colgroup><thead><tr><th>หมู่ที่</th><th>จำนวนเงิน</th><th>ยอดเงินหักกรรมการ</th><th>ยอดเงินคงเหลือ</th></tr></thead>
+<tbody id="rBody"></tbody>
+<tfoot><tr><th>รวมยอด</th><th id="rTmoney">0</th><th id="rTdeduct">0</th><th id="rTremain">0</th></tr></tfoot></table>
+<label>ยอดส่งจริงหลังหักค่าแรง (บาท)</label><input id="rReal" type="number" inputmode="numeric" oninput="rSave()">
+<label>ยอดค้างจ่ายเดือนนี้ (บาท)</label><input id="rDebt" type="number" inputmode="numeric" oninput="rSave()">
+<button class="btn gray" onclick="rAddRow();rSave()">+ เพิ่มหมู่</button>
+<button class="btn blue" onclick="if(confirm('ดึงยอดจากข้อมูลจดใหม่? ตัวเลขที่แก้เองในตารางจะถูกแทนที่'))renderReport(true)">🔄 ดึงยอดจากข้อมูลจดใหม่</button>
+<button class="btn orange" onclick="rSaveImage()">💾 บันทึกเป็นภาพ</button>
+<button class="btn" style="background:#06c755;color:#fff" onclick="rShareLine()">ส่งไลน์เป็นภาพตาราง</button>
+<button class="btn gray" onclick="rSendLine()">ส่งไลน์เป็นข้อความ</button>
+<p class="small">กดส่งไลน์เป็นภาพตาราง จะได้ตารางมีเส้นเหมือนในแอป เลือกส่งเข้าไลน์ได้เลย</p>
+</div>
+</div>
+
 <canvas id="printCanvas" width="384" height="1200" style="display:none"></canvas>
 <script>
 let customers=JSON.parse(localStorage.getItem('kokloy_customers')||'[]');
 let records=JSON.parse(localStorage.getItem('kokloy_records')||'[]');
 let device=null,ctrlChar=null,dataChar=null;
-function show(n,btn){document.querySelectorAll('.page').forEach(p=>p.classList.remove('on'));document.getElementById('p'+n).classList.add('on');document.querySelectorAll('nav button').forEach(b=>b.classList.remove('on'));btn.classList.add('on');if(n==3)renderTable();if(n==2)renderCust();if(n==5)renderMissing();}
+function show(n,btn){document.querySelectorAll('.page').forEach(p=>p.classList.remove('on'));document.getElementById('p'+n).classList.add('on');document.querySelectorAll('nav button').forEach(b=>b.classList.remove('on'));btn.classList.add('on');if(n==3)renderTable();if(n==2)renderCust();if(n==5)renderMissing();if(n==6)renderReport(false);}
 function todayStr(){let d=new Date();return d.toISOString().slice(0,10)}
 function fmtDate(dstr){if(!dstr)return'';let [y,m,d]=dstr.split('-');return d+'/'+m+'/'+(parseInt(y)+543)}
 function refreshCustomerSelect(){let v=document.getElementById('village').value;let list=customers.filter(c=>String(c.village)==String(v));let sel=document.getElementById('customer');sel.innerHTML=list.length?list.map(c=>`<option value="${customers.indexOf(c)}">${c.name} (${c.meter})</option>`).join(''):'<option value="">-- ยังไม่มีรายชื่อหมู่นี้ --</option>';let byMeter=list.slice().sort((a,b)=>String(a.meter).localeCompare(String(b.meter),undefined,{numeric:true}));let msel=document.getElementById('meter');msel.innerHTML=byMeter.length?byMeter.map(c=>`<option value="${customers.indexOf(c)}">${c.meter} - ${c.name}</option>`).join(''):'<option value="">-- ยังไม่มีเลขมิเตอร์หมู่นี้ --</option>';fillPrev();}
@@ -159,6 +180,42 @@ document.getElementById('missLeft').textContent=miss.length;
 document.getElementById('missMsg').textContent=miss.length?('เหลืออีก '+miss.length+' รายที่ยังไม่จดในเดือนนี้'):'🎉 จดครบทุกคนในหมู่ที่เลือกแล้ว';
 document.getElementById('missList').innerHTML=miss.map(c=>`<button class="btn gray" style="text-align:left" onclick="goRecord(${customers.indexOf(c)})">หมู่ ${c.village} • ${c.meter} • ${c.name}<br><span class="small">เลขก่อน ${c.prev!=null?c.prev:''} — กดเพื่อไปจดเลขหลัง</span></button>`).join('')||'<p class="small">ไม่มีรายชื่อตกหล่นครับ</p>';}
 function goRecord(i){let c=customers[i];document.getElementById('village').value=String(c.village);refreshCustomerSelect();document.getElementById('customer').value=String(i);document.getElementById('meter').value=String(i);fillPrev();show(1,document.querySelectorAll('nav button')[0]);window.scrollTo(0,0);let cur=document.getElementById('curr');if(cur){cur.value='';calc();cur.focus();}}
+
+function rMonthLabel(v){let a=v.split('-');return thaiMonth(a[1])+' '+(parseInt(a[0])+543);}
+function renderReport(force){let ms=document.getElementById('rMonth');
+if(!ms.options.length){let opts=[];let d=new Date();for(let i=-1;i<12;i++){let x=new Date(d.getFullYear(),d.getMonth()-i,1);opts.push(x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0'));}records.forEach(r=>{let v=(r.date||'').slice(0,7);if(v&&!opts.includes(v))opts.push(v);});opts.sort().reverse();ms.innerHTML=opts.map(v=>`<option value="${v}">${rMonthLabel(v)}</option>`).join('');let cur=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');ms.value=opts.includes(cur)?cur:opts[0];}
+let mo=ms.value;let saved=null;try{saved=JSON.parse(localStorage.getItem('kokloy_report_'+mo)||'null');}catch(e){}
+let rows;
+if(saved&&saved.rows&&!force){rows=saved.v==2?saved.rows:saved.rows.map(r=>[r[0],r[2],'']);document.getElementById('rReal').value=saved.real||'';document.getElementById('rDebt').value=saved.debt||'';}
+else{let villages=[...new Set(customers.map(c=>String(c.village)).concat(records.filter(r=>(r.date||'').slice(0,7)==mo).map(r=>String(r.village))))].sort((a,b)=>(+a)-(+b));
+let oldDeduct={};if(saved&&saved.v==2)saved.rows.forEach(r=>oldDeduct[String(r[0])]=r[2]);
+rows=villages.map(v=>{let list=records.filter(r=>(r.date||'').slice(0,7)==mo&&String(r.village)==v);return[v,list.reduce((t,r)=>t+(+r.amount||0),0),oldDeduct[v]||''];});
+if(!rows.length)rows=[['',0,'']];
+if(saved){document.getElementById('rReal').value=saved.real||'';document.getElementById('rDebt').value=saved.debt||'';}}
+document.getElementById('rBody').innerHTML='';
+rows.forEach(r=>rAddRow(r[0],r[1],r[2]));
+rCalc();rSave();}
+function rAddRow(moo,money,deduct){let r=document.getElementById('rBody').insertRow();r.innerHTML=`<td><input placeholder="หมู่" value="${moo!=null?moo:''}" oninput="rSave()"></td><td><input type="number" inputmode="numeric" value="${money!=null?money:''}" oninput="rCalc();rSave()"></td><td><input type="number" inputmode="numeric" placeholder="กรอกเอง" value="${deduct!=null?deduct:''}" oninput="rCalc();rSave()"></td><td class="rRemain" style="font-size:18px;font-weight:700">0</td>`;}
+function rRows(){let a=[];document.querySelectorAll('#rBody tr').forEach(r=>{let moo=r.cells[0].firstChild.value.trim(),money=r.cells[1].firstChild.value,deduct=r.cells[2].firstChild.value;if(moo||money||deduct)a.push([moo,(+money||0),(+deduct||0),(+money||0)-(+deduct||0)]);});return a;}
+function rCalc(){let tmoney=0,tdeduct=0;document.querySelectorAll('#rBody tr').forEach(r=>{let money=+r.cells[1].firstChild.value||0,deduct=+r.cells[2].firstChild.value||0;tmoney+=money;tdeduct+=deduct;r.cells[3].textContent=(money-deduct).toLocaleString();});document.getElementById('rTmoney').textContent=tmoney.toLocaleString();document.getElementById('rTdeduct').textContent=tdeduct.toLocaleString();document.getElementById('rTremain').textContent=(tmoney-tdeduct).toLocaleString();return{tmoney,tdeduct,tremain:tmoney-tdeduct};}
+function rSave(){let ms=document.getElementById('rMonth');if(!ms.value)return;let rows=[];document.querySelectorAll('#rBody tr').forEach(r=>rows.push([r.cells[0].firstChild.value,r.cells[1].firstChild.value,r.cells[2].firstChild.value]));localStorage.setItem('kokloy_report_'+ms.value,JSON.stringify({v:2,rows:rows,real:document.getElementById('rReal').value,debt:document.getElementById('rDebt').value}));}
+function rSendLine(){let{tmoney,tdeduct,tremain}=rCalc();let month=rMonthLabel(document.getElementById('rMonth').value);let lines=['รายงานส่งยอดประปาบ้านโคกลอย','ประจำเดือน '+month,'','หมู่ที่ | จำนวนเงิน | หักกรรมการ | คงเหลือ'];rRows().forEach(x=>lines.push(x[0]+' | '+x[1].toLocaleString()+' | '+x[2].toLocaleString()+' | '+x[3].toLocaleString()+' บาท'));lines.push('','รวมจำนวนเงิน '+tmoney.toLocaleString()+' บาท','รวมหักกรรมการ '+tdeduct.toLocaleString()+' บาท','รวมคงเหลือ '+tremain.toLocaleString()+' บาท','ยอดส่งจริงหลังหักค่าแรง '+(+document.getElementById('rReal').value||0).toLocaleString()+' บาท','ยอดค้างจ่ายเดือนนี้ '+(+document.getElementById('rDebt').value||0).toLocaleString()+' บาท');location.href='https://line.me/R/msg/text/?'+encodeURIComponent(lines.join('\n'));}
+function rMakeCanvas(){let rows=rRows();let{tmoney,tdeduct,tremain}=rCalc();let month=rMonthLabel(document.getElementById('rMonth').value);
+let W=900,rowH=64,H=230+(rows.length+2)*rowH+190;let cv=document.createElement('canvas');cv.width=W;cv.height=H;let c=cv.getContext('2d');
+c.fillStyle='#fff';c.fillRect(0,0,W,H);c.fillStyle='#000';c.textAlign='center';
+c.font='900 38px sans-serif';c.fillText('รายงานส่งยอดประปาบ้านโคกลอย',W/2,60);
+c.font='700 32px sans-serif';c.fillText('ประจำเดือน '+month,W/2,115);
+let x=[40,190,420,650,860],y=150;
+function drawRow(vals,bg,bold){c.fillStyle=bg;c.fillRect(x[0],y,x[4]-x[0],rowH);c.strokeStyle='#333';c.lineWidth=2;for(let i=0;i<4;i++)c.strokeRect(x[i],y,x[i+1]-x[i],rowH);c.fillStyle='#000';c.font=(bold?'900':'700')+' 27px sans-serif';vals.forEach((v,i)=>c.fillText(v,(x[i]+x[i+1])/2,y+42));y+=rowH;}
+drawRow(['หมู่ที่','จำนวนเงิน','หักกรรมการ','คงเหลือ'],'#e8f3ff',true);
+rows.forEach(r=>drawRow([r[0],r[1].toLocaleString(),r[2].toLocaleString(),r[3].toLocaleString()],'#ffffff',false));
+drawRow(['รวมยอด',tmoney.toLocaleString(),tdeduct.toLocaleString(),tremain.toLocaleString()],'#fff3cd',true);
+c.fillStyle='#000';c.font='900 30px sans-serif';c.textAlign='left';
+c.fillText('ยอดส่งจริงหลังหักค่าแรง',50,y+55);c.textAlign='right';c.fillText((+document.getElementById('rReal').value||0).toLocaleString()+' บาท',850,y+55);
+c.textAlign='left';c.fillText('ยอดค้างจ่ายเดือนนี้',50,y+120);c.textAlign='right';c.fillText((+document.getElementById('rDebt').value||0).toLocaleString()+' บาท',850,y+120);
+return{cv:cv,month:month};}
+function rSaveImage(){let o=rMakeCanvas();let a=document.createElement('a');a.download='รายงานส่งยอดประปา-'+o.month+'.png';a.href=o.cv.toDataURL('image/png');a.click();}
+async function rShareLine(){let o=rMakeCanvas();o.cv.toBlob(async function(blob){let file=new File([blob],'รายงานส่งยอดประปา-'+o.month+'.png',{type:'image/png'});if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:'รายงานส่งยอดประปาบ้านโคกลอย'});}catch(e){}}else{let a=document.createElement('a');a.download=file.name;a.href=URL.createObjectURL(blob);a.click();alert('เครื่องนี้แชร์ภาพตรงไม่ได้ บันทึกภาพให้แล้ว เปิดไลน์แล้วแนบภาพนี้ส่งได้เลยครับ');}},'image/png');}
 function renderTable(){let months=[...new Set(records.map(r=>r.date.slice(0,7)))].sort().reverse();let ms=document.getElementById('filterMonth');if(ms){let cur=ms.value;ms.innerHTML='<option value="">ทุกเดือน</option>'+months.map(m=>{let [yy,mm]=m.split('-');return `<option value="${m}">${thaiMonth(mm)} ${parseInt(yy)+543}</option>`}).join('');ms.value=cur;}let mo=ms?ms.value:'';let f=document.getElementById('filterVillage').value;let list=records.filter(r=>(!f||String(r.village)==f)&&(!mo||r.date.slice(0,7)==mo));let tc=list.length,tu=list.reduce((s,r)=>s+r.units,0),tm=list.reduce((s,r)=>s+r.amount,0);document.getElementById('sCount').textContent=tc;document.getElementById('sUnits').textContent=tu;document.getElementById('sMoney').textContent=tm.toLocaleString();document.getElementById('tbody').innerHTML=list.map((r,i)=>`<tr><td>${fmtDate(r.date)}</td><td>${r.village}</td><td>${r.name}<br><span class="small">${r.meter}</span></td><td>${r.prev}-${r.curr}</td><td>${r.units}</td><td>${r.amount}</td><td><button onclick="reprint(${records.indexOf(r)})">🖨️</button> <button onclick="deleteRecord(${records.indexOf(r)})" style="background:#dc2626;color:#fff;border:0;border-radius:6px;padding:5px 8px;font-weight:700">ลบ</button></td></tr>`).join('')||'<tr><td colspan=7>ยังไม่มีข้อมูล</td></tr>';}
 function reprint(i){printReceipt(records[i]);}
 async function shareLineSummary(){
