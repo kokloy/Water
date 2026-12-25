@@ -1,6 +1,9 @@
 <!DOCTYPE html>
 <html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>การประปาบ้านโคกลอย ตัวใหม่</title>
+ <link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#066b3a">
+<link rel="apple-touch-icon" href="icon-192.png">
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:system-ui,'Prompt',sans-serif;background:#eef2f5;color:#111}
 header{background:#0b6b3a;color:#fff;padding:14px 12px;text-align:center;position:sticky;top:0;z-index:10}
@@ -352,4 +355,32 @@ async function printImageDirect(){if(!dataChar||!ctrlChar||!notifyChar){setPrint
 async function printReceipt(r){if(!dataChar||!ctrlChar||!notifyChar){setPrintStatus('ยังไม่เชื่อมต่อเครื่องพิมพ์ - กดเชื่อมต่อก่อน',true);alert('ยังไม่เชื่อมต่อเครื่องพิมพ์');return}if(!lockPrint())return;try{let h=drawReceiptToCanvas(r);let canvas=document.getElementById('printCanvas');let ctx=canvas.getContext('2d');let img=ctx.getImageData(0,0,384,h);setPrintStatus('กำลังปลุกหัวพิมพ์... (เช็กสถานะ A1)');await writeChar(ctrlChar,new Uint8Array([0x22,0x21,0xA1,0x00,0x01,0x00,0x00,0x00,0xFF]));await sleep(100);setPrintStatus('กำลังตั้งความเข้ม... (A2)');await writeChar(ctrlChar,new Uint8Array([0x22,0x21,0xA2,0x00,0x01,0x00,0x65,crc8([0x65]),0xFF]));await sleep(100);let hL=h&0xFF,hH=(h>>8)&0xFF;setPrintStatus('กำลังเริ่มพิมพ์... (A9 สูง '+h+' จุด)');await writeChar(ctrlChar,new Uint8Array([0x22,0x21,0xA9,0x00,0x04,0x00,hL,hH,0x30,0x00,crc8([hL,hH,0x30,0x00]),0xFF]));await sleep(300);for(let yy=0;yy<h;yy++){let row=new Uint8Array(48);for(let xx=0;xx<384;xx++){let idx=(yy*384+xx)*4;let gray=(img.data[idx]+img.data[idx+1]+img.data[idx+2])/3;if(gray<128)row[Math.floor(xx/8)]|=(1<<(xx%8));}if(dataChar.properties.writeWithoutResponse){await dataChar.writeValueWithoutResponse(row);}else{await dataChar.writeValueWithResponse(row);}await sleep(20);if(yy%50===0||yy===h-1)setPrintStatus('กำลังส่งภาพ '+Math.round((yy+1)/h*100)+'%... ('+(yy+1)+'/'+h+' บรรทัด)');}await sleep(200);setPrintStatus('เลื่อนกระดาษ... (AD)');await writeChar(ctrlChar,new Uint8Array([0x22,0x21,0xAD,0x00,0x01,0x00,0x00,0x00,0xFF]));setPrintStatus('พิมพ์เสร็จ ✅ ดูที่เครื่องพิมพ์ว่ากระดาษออกไหม');unlockPrint();}catch(e){unlockPrint();setPrintStatus('พิมพ์ไม่สำเร็จ: '+e.message,true);alert('พิมพ์ไม่สำเร็จ: '+e.message)}}
 async function testPrint(){if(!dataChar||!ctrlChar){setPrintStatus('ยังไม่เชื่อมต่อเครื่องพิมพ์',true);alert('ยังไม่เชื่อมต่อเครื่องพิมพ์');return}if(!lockPrint())return;try{setPrintStatus('ทดสอบ: กำลังปลุกหัวพิมพ์... (A1)');await writeChar(ctrlChar,new Uint8Array([0x22,0x21,0xA1,0x00,0x01,0x00,0x00,0x00,0xFF]));await sleep(100);await writeChar(ctrlChar,new Uint8Array([0x22,0x21,0xA2,0x00,0x01,0x00,0x65,crc8([0x65]),0xFF]));await sleep(100);let h=80;let hL=h&0xFF,hH=(h>>8)&0xFF;await writeChar(ctrlChar,new Uint8Array([0x22,0x21,0xA9,0x00,0x04,0x00,hL,hH,0x30,0x00,crc8([hL,hH,0x30,0x00]),0xFF]));await sleep(300);for(let yy=0;yy<h;yy++){let row=new Uint8Array(48);for(let xx=0;xx<200;xx++){if(yy<10||yy>=70)row[Math.floor(xx/8)]|=(1<<(xx%8));}if(dataChar.properties.writeWithoutResponse){await dataChar.writeValueWithoutResponse(row);}else{await dataChar.writeValueWithResponse(row);}await sleep(20);}await sleep(200);await writeChar(ctrlChar,new Uint8Array([0x22,0x21,0xAD,0x00,0x01,0x00,0x00,0x00,0xFF]));setPrintStatus('ทดสอบเสร็จ ✅ ดูว่ากระดาษออกไหม');unlockPrint();}catch(e){unlockPrint();setPrintStatus('ทดสอบไม่สำเร็จ: '+e.message,true);alert('ทดสอบไม่สำเร็จ: '+e.message)}}
 document.getElementById('dateInput').value=todayStr();refreshCustomerSelect();renderCust();calc();showBackupTime();
-</script></body></html>
+</script>
+<button id="btnInstallApp" type="button" style="display:none;position:fixed;right:16px;bottom:16px;z-index:9999;background:#066b3a;color:#ffffff;border:none;border-radius:999px;padding:12px 18px;font-size:16px;font-weight:600;box-shadow:0 4px 12px rgba(0,0,0,0.2);">ติดตั้งแอป</button>
+
+<script>
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js', { scope: '/Water/' });
+  }
+
+  let deferredPrompt;
+  const btnInstall = document.getElementById('btnInstallApp');
+
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    if (btnInstall) btnInstall.style.display = 'inline-block';
+  });
+
+  if (btnInstall) {
+    btnInstall.addEventListener('click', async () => {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      btnInstall.style.display = 'none';
+    });
+  }
+</script>
+
+</body></html>
